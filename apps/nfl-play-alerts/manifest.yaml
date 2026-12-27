@@ -1,0 +1,63 @@
+gdn: 1
+id: nfl-play-alerts
+version: 0.1.0
+name: NFL Play Alerts
+author: community
+description: Recent NFL touchdowns and big plays from ESPN play-by-play - team, player, yards, type, matchup, score, quarter and clock. All games or one team.
+category: Sports
+entry: app.star
+width: 128
+height: 32
+# 120 s (2 minutes) is the fastest refresh Glance allows for an app that
+# fetches live data. At 120-299 s the settings must be pick-lists with at most
+# 100 combinations and at most 3 pages: 33 teams x 3 big-play choices = 99.
+refresh: 120
+pages: [alerts, more, more2]
+inputs:
+  - key: team
+    type: choice
+    app_input_type: dropdown
+    label: Team
+    default: ALL TEAMS
+    choices:
+      - ALL TEAMS
+      - ARI CARDINALS
+      - ATL FALCONS
+      - BAL RAVENS
+      - BUF BILLS
+      - CAR PANTHERS
+      - CHI BEARS
+      - CIN BENGALS
+      - CLE BROWNS
+      - DAL COWBOYS
+      - DEN BRONCOS
+      - DET LIONS
+      - GB PACKERS
+      - HOU TEXANS
+      - IND COLTS
+      - JAX JAGUARS
+      - KC CHIEFS
+      - LAC CHARGERS
+      - LAR RAMS
+      - LV RAIDERS
+      - MIA DOLPHINS
+      - MIN VIKINGS
+      - NE PATRIOTS
+      - NO SAINTS
+      - NYG GIANTS
+      - NYJ JETS
+      - PHI EAGLES
+      - PIT STEELERS
+      - SEA SEAHAWKS
+      - SF 49ERS
+      - TB BUCCANEERS
+      - TEN TITANS
+      - WSH COMMANDERS
+    help: ALL TEAMS shows plays from every NFL game. Pick a team to show only plays from that team's games.
+  - key: bigplays
+    type: choice
+    app_input_type: dropdown
+    label: Big plays
+    default: "20"
+    choices: ["OFF", "20", "30"]
+    help: Minimum yards for a big-play alert on passes, runs, punt returns and interception returns. Kickoff returns need 20 more yards than this (40 at the default). Turnovers always alert. OFF shows touchdowns only. A touchdown is never repeated as a big play.
