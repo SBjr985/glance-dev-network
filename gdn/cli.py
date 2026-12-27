@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import subprocess
@@ -202,9 +203,57 @@ def cmd_translate(args) -> int:
     return 0
 
 
+def _gif_raw_category(d):
+    try:
+        return json.loads((Path(d) / "gif.json").read_text(encoding="utf-8")).get("category")
+    except Exception:  # noqa: BLE001  (check_gif already reported a bad gif.json)
+        return None
+
+
+def _validate_gifs(args) -> int:
+    """Community GIFs: frames, sizes and the device-size limit (see gdn/gifpack.py)."""
+    from .gifpack import check_gif, label, CATEGORIES
+    if args.gifs:
+        base = Path("gifs")
+        targets = sorted(p for p in base.iterdir() if (p / "gif.json").exists()) if base.is_dir() else []
+        if not targets:
+            print("no GIFs to validate")
+            return 0
+    else:
+        targets = [Path(args.dir)]
+    fails = 0
+    for d in targets:
+        d = d.resolve()
+        # Checking every GIF (CI): a missing category only warns, so one merged GIF without
+        # one can't fail every other PR. The reviewer picks it before merging (validate-pr).
+        errors, info = check_gif(d, require_category=not args.gifs)
+        if args.gifs and not errors:
+            cat = info.get("category") or ""
+            raw = _gif_raw_category(d)
+            if raw not in ("", None) and not cat:
+                errors.append(f"category {raw!r} isn't one of: " + ", ".join(CATEGORIES) + ".")
+            elif not cat:
+                print(f"warn gif {d.name}: no category yet (pick one when reviewing)")
+        if errors:
+            fails += 1
+            print(f"FAIL gif {d.name}: " + "; ".join(errors))
+        else:
+            sizes = ", ".join(f"{label(int(w))} {v['frames']} frames {v['bytes'] / 1000:.1f} KB"
+                              for w, v in info["versions"].items())
+            print(f"PASS gif {d.name}  ({sizes})")
+    print()
+    if fails:
+        print(f"{fails} GIF(s) failed validation.", file=sys.stderr)
+        return 1
+    print(f"All {len(targets)} GIF(s) valid.")
+    return 0
+
+
 def cmd_validate(args) -> int:
     from .starhost import run_star_app_sandboxed, StarError, StarTimeout, app_page_count
     from .scene import render_scene, SceneError
+    if getattr(args, "gifs", False) or (not args.all and (Path(args.dir) / "gif.json").exists()):
+        return _validate_gifs(args)
     if args.all:
         base = Path("apps")
         targets = sorted((p for p in base.iterdir() if (p / "app.star").exists())) if base.is_dir() else []
@@ -366,6 +415,7 @@ def build_parser() -> argparse.ArgumentParser:
     va = sub.add_parser("validate", help="check that app(s) render + pass the safety validator")
     va.add_argument("dir", nargs="?", default=".", help="app folder (default: .)")
     va.add_argument("--all", action="store_true", help="validate every app under apps/")
+    va.add_argument("--gifs", action="store_true", help="validate every community GIF under gifs/")
     va.add_argument("--now", default=None, metavar="ISO",
                     help="validate as if it were this time, e.g. 2027-12-31T23:59")
     va.set_defaults(func=cmd_validate)
